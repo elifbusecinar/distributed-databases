@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Distributed DB Explorer | CAP Theorem & Interactive Terminal</title>
+  <meta name="description" content="An interactive exploration of distributed database systems, CAP theorem trade-offs, and practical query simulations for DynamoDB and Cassandra.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="index.css">
+  <link rel="stylesheet" href="cap-view.css">
+  <link rel="stylesheet" href="terminal-view.css">
+</head>
+<body>
+
+  <!-- NAVIGATION BAR -->
+  <nav>
+    <div class="logo">
+      Distributed DB <span>Explorer</span>
+    </div>
+    
+    <div class="nav-links">
+      <button class="nav-item active" id="nav-cap" onclick="switchView('cap')">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 22h20L12 2z"/><path d="M12 2l4.5 9h-4.5"/><path d="M12 2L7.5 11h4.5"/></svg>
+        CAP Explorer
+      </button>
+      <button class="nav-item" id="nav-terminal" onclick="switchView('terminal')">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        Interactive Terminal
+      </button>
+    </div>
+
+    <div class="status-indicator">
+      <div class="status-dot"></div>
+      <span class="status-text">LIVE SIMULATION</span>
+    </div>
+  </nav>
+
+  <!-- CONTENT VIEWS -->
+  <div class="view-container">
+    
+    <!-- VIEW: CAP EXPLORER -->
+    <section id="view-cap" class="view active">
+      <div class="cap-layout">
+        <div class="explorer-col">
+          <div class="cap-canvas" id="canvas">
+            <svg class="cap-svg" viewBox="0 0 480 440" xmlns="http://www.w3.org/2000/svg">
+              <polygon id="zone-CA" class="svg-zone" points="240,40 100,340 240,280" onclick="selectZone('CA')"/>
+              <polygon id="zone-CP" class="svg-zone" points="240,40 240,280 380,340" onclick="selectZone('CP')"/>
+              <polygon id="zone-AP" class="svg-zone" points="100,340 380,340 240,280" onclick="selectZone('AP')"/>
+              
+              <line class="cap-edge" x1="240" y1="40" x2="100" y2="340" />
+              <line class="cap-edge" x1="240" y1="40" x2="380" y2="340" />
+              <line class="cap-edge" x1="100" y1="340" x2="380" y2="340" />
+              
+              <text x="160" y="220" class="svg-label" id="svg-text-CA">CA</text>
+              <text x="320" y="220" class="svg-label" id="svg-text-CP">CP</text>
+              <text x="240" y="330" class="svg-label" id="svg-text-AP">AP</text>
+            </svg>
+
+            <!-- NODES -->
+            <div class="node" id="node-C" style="left:50%; top:9%" onclick="selectNode('C')">
+              <div class="node-letter">C</div>
+              <div class="node-name">Consistency</div>
+            </div>
+            <div class="node" id="node-A" style="left:21%; top:77%" onclick="selectNode('A')">
+              <div class="node-letter">A</div>
+              <div class="node-name">Availability</div>
+            </div>
+            <div class="node" id="node-P" style="left:79%; top:77%" onclick="selectNode('P')">
+              <div class="node-letter">P</div>
+              <div class="node-name">Partition Tol.</div>
+            </div>
+          </div>
+          
+          <div class="pill-container">
+            <button class="pill" onclick="selectZone('CA')">CA Systems</button>
+            <button class="pill" onclick="selectZone('CP')">CP Systems</button>
+            <button class="pill" onclick="selectZone('AP')">AP Systems</button>
+          </div>
+        </div>
+
+        <aside class="cap-info-panel">
+          <div class="panel-header">
+            <button id="tab-info" class="panel-tab active" onclick="showCapTab('info')">Details</button>
+            <button id="tab-systems" class="panel-tab" onclick="showCapTab('systems')">Systems</button>
+            <button id="tab-profile" class="panel-tab" onclick="showCapTab('profile')">Profile</button>
+          </div>
+          <div id="cap-panel-content" class="panel-body">
+            <!-- Dynamic Content -->
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW: INTERACTIVE TERMINAL -->
+    <section id="view-terminal" class="view">
+      <div class="terminal-layout">
+        <!-- Sidebar: Commands -->
+        <aside class="sidebar">
+          <div class="sidebar-section">
+            <h3 class="section-title">Query Library</h3>
+            <div id="cmd-list" class="cmd-list"></div>
+          </div>
+          <div class="sidebar-section speed">
+            <h3 class="section-title">Type Speed</h3>
+            <div class="speed-btns">
+              <button class="speed-btn" onclick="setSpeed(120)">Slow</button>
+              <button class="speed-btn active" onclick="setSpeed(50)">Normal</button>
+              <button class="speed-btn" onclick="setSpeed(5)">High</button>
+            </div>
+          </div>
+          <button class="utility-btn" onclick="clearTerminal()">⌫ Clear Shell</button>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="terminal-workspace">
+          <div class="dashboard-header">
+            <div class="db-tabs">
+              <button class="db-tab active" data-db="dynamo" onclick="switchDB('dynamo')">⬢ DynamoDB</button>
+              <button class="db-tab" data-db="cassandra" onclick="switchDB('cassandra')">◆ Cassandra</button>
+            </div>
+          </div>
+          
+          <div class="terminal-container">
+            <div class="term-chrome">
+              <div class="dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+              <div class="term-title">distributed-db ~ session</div>
+              <div id="engine-badge" class="badge">DYNAMODB</div>
+            </div>
+            <div id="terminal-body" class="terminal-body"></div>
+            <div class="terminal-input-row">
+              <span id="prompt" class="prompt">dynamo></span>
+              <input type="text" id="terminal-input" placeholder="Enter command or select template..." autocomplete="off">
+              <button class="run-btn" onclick="handleInput()">EXECUTE ↵</button>
+            </div>
+          </div>
+        </main>
+
+        <!-- Right Panel: Runtime Info -->
+        <aside class="runtime-info">
+          <div class="info-group">
+            <h4 class="info-label">Current Engine</h4>
+            <h2 id="engine-name" class="engine-display">Amazon DynamoDB</h2>
+            <p id="engine-desc" class="engine-description">Highly scalable AP system with eventual consistency.</p>
+          </div>
+          
+          <div class="metrics-grid">
+            <div class="metric-card">
+              <span class="metric-label">Latency</span>
+              <span id="met-lat" class="metric-value">--</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Replication</span>
+              <span id="met-rep" class="metric-value-sm">--</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Consistency</span>
+              <span id="met-con" class="metric-value-sm">--</span>
+            </div>
+          </div>
+
+          <div class="write-path-visual">
+            <h4 class="info-label">Execution Pipeline</h4>
+            <div id="pipeline-steps" class="pipeline">
+              <!-- Steps -->
+              <div class="step" id="ps1"><span class="num">1</span><span class="txt">Client Request</span></div>
+              <div class="step" id="ps2"><span class="num">2</span><span class="txt">Hashing PK</span></div>
+              <div class="step" id="ps3"><span class="num">3</span><span class="txt">Routing</span></div>
+              <div class="step" id="ps4"><span class="num">4</span><span class="txt">Commit Log</span></div>
+              <div class="step" id="ps5"><span class="num">5</span><span class="txt">Mem-table</span></div>
+              <div class="step" id="ps6"><span class="num">6</span><span class="txt">Replication</span></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
